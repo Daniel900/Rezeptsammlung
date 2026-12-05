@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-500: #f97316;
+  --color-brand-600: #ea580c;
+  --color-brand-700: #c2410c;
+  --color-brand-800: #9a3412;
+  --color-paper: #fffaf5;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-paper text-stone-800 antialiased; }
+  h1, h2, h3 { @apply font-serif text-stone-900; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand-600; }
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition
+      disabled:cursor-not-allowed disabled:opacity-50 min-h-10 cursor-pointer select-none;
+  }
+@utility btn-primary { @apply btn bg-brand-700 text-white hover:bg-brand-800 shadow-sm; }
+@utility btn-secondary { @apply btn border border-stone-300 bg-white text-stone-700 hover:bg-stone-50; }
+@utility btn-ghost { @apply btn text-stone-600 hover:bg-stone-100; }
+@utility btn-danger { @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50; }
+@utility btn-icon { @apply inline-flex h-9 w-9 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-800 cursor-pointer disabled:opacity-30; }
+@utility input {
+    @apply block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:text-sm shadow-xs
+      placeholder:text-stone-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none;
+  }
+@utility label { @apply mb-1 block text-sm font-medium text-stone-700; }
+@utility card { @apply rounded-2xl border border-stone-200 bg-white shadow-sm; }
+@utility chip { @apply inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-800 border border-brand-100; }
+@utility alert-error { @apply rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800; }
+@utility alert-warn { @apply rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900; }
+@utility alert-ok { @apply rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+  .card { border: none; box-shadow: none; }
+}

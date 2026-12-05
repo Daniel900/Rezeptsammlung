@@ -1,0 +1,82 @@
+# Production deployment behind an existing Traefik reverse proxy (HTTPS).
+#   1. cp .env.example .env   and fill in the values
+#   2. docker compose pull && docker compose up -d
+name: rezeptsammlung
+
+services:
+  app:
+    image: ${APP_IMAGE:-ghcr.io/daniel900/rezeptsammlung:latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-rezepte}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-rezepte}
+      PUBLIC_BASE_URL: https://${APP_DOMAIN:?set APP_DOMAIN in .env}
+      COOKIE_SECURE: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - app-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - internal
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-traefik}
+      - traefik.http.routers.rezepte.rule=Host(`${APP_DOMAIN}`)
+      - traefik.http.routers.rezepte.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.rezepte.tls=true
+      - traefik.http.routers.rezepte.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      - traefik.http.services.rezepte.loadbalancer.server.port=8000
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rezepte}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-rezepte}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - internal
+
+  # Optional local AI (CPU). Start with:  docker compose --profile local-ai up -d
+  # then: docker compose exec ollama ollama pull qwen2.5vl:3b
+  # and set AI_BASE_URL=http://ollama:11434/v1, AI_MODEL=qwen2.5vl:3b in .env
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["local-ai"]
+    restart: unless-stopped
+    volumes:
+      - ollama-data:/root/.ollama
+    networks:
+      - internal
+      - egress # needed to download models
+
+volumes:
+  app-data:
+  db-data:
+  ollama-data:
+
+networks:
+  internal:
+    internal: true
+  egress: {}
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-traefik}
