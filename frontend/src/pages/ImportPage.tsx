@@ -36,7 +36,9 @@ export default function ImportPage() {
 
   const addFiles = (list: FileList | null) => {
     if (!list) return
-    setFiles((prev) => [...prev, ...Array.from(list)])
+    // Copy now: the FileList is live and gets emptied when the input is reset.
+    const added = Array.from(list)
+    setFiles((prev) => [...prev, ...added])
   }
   const totalMb = files.reduce((s, f) => s + f.size, 0) / 1024 / 1024
   const tooBig = quota ? totalMb > quota.max_upload_mb : false
