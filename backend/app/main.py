@@ -102,7 +102,7 @@ def create_app(start_worker: bool | None = None) -> FastAPI:
 
     static_dir = Path(settings.static_dir).resolve()
 
-    @app.get("/{path:path}", include_in_schema=False)
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def spa(path: str):
         index = static_dir / "index.html"
         if path:
