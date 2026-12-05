@@ -101,18 +101,24 @@ def create_app(start_worker: bool | None = None) -> FastAPI:
         return JSONResponse({"detail": "not_found"}, status_code=404)
 
     static_dir = Path(settings.static_dir).resolve()
+    # Allowlist of the built frontend files, collected once at startup. Request paths are only used
+    # as dictionary keys and are never joined into filesystem paths (no path traversal possible).
+    static_files: dict[str, Path] = (
+        {p.relative_to(static_dir).as_posix(): p for p in static_dir.rglob("*") if p.is_file()}
+        if static_dir.is_dir()
+        else {}
+    )
+    index = static_files.get("index.html")
 
     @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def spa(path: str):
-        index = static_dir / "index.html"
-        if path:
-            candidate = (static_dir / path).resolve()
-            if candidate.is_relative_to(static_dir) and candidate.is_file():
-                headers = {}
-                if path.startswith("assets/"):
-                    headers["Cache-Control"] = "public, max-age=31536000, immutable"
-                return FileResponse(candidate, headers=headers)
-        if not index.exists():
+        candidate = static_files.get(path)
+        if candidate is not None:
+            headers = {}
+            if path.startswith("assets/"):
+                headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            return FileResponse(candidate, headers=headers)
+        if index is None:
             raise HTTPException(404, "frontend_not_built")
         resp = FileResponse(index, headers={"Cache-Control": "no-cache"})
         if path.startswith("s/"):
